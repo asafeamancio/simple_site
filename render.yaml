@@ -1,0 +1,26 @@
+# Arquivo de configuração para deploy automático no Render.com
+# Documentação: https://render.com/docs/render-yaml-spec
+
+services:
+  - type: web
+    name: techfix-assistencia
+    env: python
+    plan: free          # plano gratuito (mude para "starter" quando quiser pagar)
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn "run:app" --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true          # Render gera automaticamente
+      - key: ENCRYPTION_KEY
+        sync: false                  # você preenche manualmente no painel
+      - key: STORE_NAME
+        sync: false
+      - key: STORE_PHONE
+        sync: false
+      - key: STORE_ADDRESS
+        sync: false
+      - key: STORE_CNPJ
+        sync: false

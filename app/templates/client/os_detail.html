@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}OS {{ os.os_number }} — Acompanhamento{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-7">
+
+    <!-- Cabeçalho -->
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <a href="{{ url_for('client.index') }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <div>
+        <h5 class="fw-bold mb-0 os-number">{{ os.os_number }}</h5>
+        <small class="text-muted">Entrada: {{ os.created_at.strftime('%d/%m/%Y') }}</small>
+      </div>
+    </div>
+
+    <!-- Status atual em destaque -->
+    <div class="card mb-3 text-center p-4" style="background:linear-gradient(135deg,#e8f0fe,#f0f7ff)">
+      <div class="mb-1"><span class="badge bg-{{ os.status_badge }} fs-5 px-4 py-2">{{ os.status_label }}</span></div>
+      <div class="fw-bold mt-2">{{ os.device_brand or '' }} {{ os.device_model }}</div>
+      {% if os.device_color %}<small class="text-muted">{{ os.device_color }}</small>{% endif %}
+    </div>
+
+    <!-- Timeline de progresso -->
+    <div class="card mb-3">
+      <div class="card-header fw-semibold py-2">
+        <i class="bi bi-hourglass-split me-1"></i>Progresso
+      </div>
+      <div class="card-body pt-3 pb-2">
+        {% set steps = [
+          ('received',       'Recebido',     'bi-inbox'),
+          ('diagnosing',     'Diagnóstico',  'bi-search'),
+          ('in_progress',    'Em reparo',    'bi-wrench'),
+          ('ready',          'Pronto',       'bi-check-circle'),
+          ('delivered',      'Entregue',     'bi-bag-check'),
+        ] %}
+        {% set status_order = ['received','diagnosing','waiting_budget','in_progress','waiting_parts','ready','delivered'] %}
+        {% set current_idx = status_order.index(os.status) if os.status in status_order else 0 %}
+
+        <div class="d-flex justify-content-between progress-timeline mb-2">
+          {% for s, label, icon in steps %}
+            {% set step_idx = status_order.index(s) if s in status_order else 0 %}
+            {% if step_idx < current_idx %}
+              {% set step_class = 'done' %}
+            {% elif s == os.status or (os.status in ('waiting_budget','waiting_parts') and s == 'in_progress' and current_idx <= step_idx) %}
+              {% set step_class = 'active' %}
+            {% else %}
+              {% set step_class = '' %}
+            {% endif %}
+            <div class="progress-step {{ step_class }}">
+              <div class="dot">
+                {% if step_class == 'done' %}
+                  <i class="bi bi-check" style="font-size:.7rem"></i>
+                {% else %}
+                  <i class="{{ icon }}" style="font-size:.65rem"></i>
+                {% endif %}
+              </div>
+              <label>{{ label }}</label>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Mensagem do técnico (se houver) -->
+    {% if os.technician_notes %}
+    <div class="card mb-3 border-info">
+      <div class="card-header fw-semibold py-2 bg-info text-dark">
+        <i class="bi bi-chat-left-text me-1"></i>Mensagem da loja
+      </div>
+      <div class="card-body">
+        <p class="mb-0">{{ os.technician_notes }}</p>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Dados do serviço (versão pública — sem senha, sem dados internos) -->
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-6">
+            <div class="field-label">Problema relatado</div>
+            <div class="field-value small">{{ os.issue_description }}</div>
+          </div>
+          {% if os.budget %}
+          <div class="col-6">
+            <div class="field-label">Orçamento</div>
+            <div class="field-value">R$ {{ "%.2f"|format(os.budget) }}</div>
+          </div>
+          {% endif %}
+          {% if os.final_price %}
+          <div class="col-6">
+            <div class="field-label">Valor final</div>
+            <div class="field-value fw-bold text-success">R$ {{ "%.2f"|format(os.final_price) }}</div>
+          </div>
+          {% endif %}
+          {% if os.status == 'delivered' and os.delivered_at %}
+          <div class="col-6">
+            <div class="field-label">Entregue em</div>
+            <div class="field-value">{{ os.delivered_at.strftime('%d/%m/%Y') }}</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Especial: aviso se cancelado -->
+    {% if os.status == 'cancelled' %}
+    <div class="alert alert-danger">
+      <i class="bi bi-x-circle me-1"></i>
+      <strong>OS cancelada.</strong> Entre em contato com a loja para mais informações.
+    </div>
+    {% endif %}
+
+    <div class="text-center text-muted small mt-3">
+      <i class="bi bi-shield-check text-success me-1"></i>
+      Seus dados pessoais completos não são exibidos nesta página por segurança.
+    </div>
+
+  </div>
+</div>
+{% endblock %}

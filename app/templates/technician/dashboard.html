@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}Painel — Técnico{% endblock %}
+
+{% block content %}
+
+<!-- Cabeçalho -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h5 class="fw-bold mb-0"><i class="bi bi-speedometer2 me-2 text-primary"></i>Painel do Técnico</h5>
+    <small class="text-muted">Olá, {{ current_user.full_name }} 👋</small>
+  </div>
+  <a href="{{ url_for('tech.create_os') }}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-1"></i>Nova OS
+  </a>
+</div>
+
+<!-- Cards de contagem por status -->
+<div class="row g-2 mb-3">
+  {% set pending_statuses = ['received','diagnosing','waiting_budget','in_progress','waiting_parts','ready'] %}
+  {% for status, (label, color) in STATUS_LABELS.items() %}
+  <div class="col-6 col-md-3 col-lg-2">
+    <a href="?status={{ status }}" class="text-decoration-none">
+      <div class="card text-center py-2 px-1 h-100 {{ 'border border-2 border-primary' if status_filter == status else '' }}">
+        <div class="fw-bold fs-4 text-{{ color }}">{{ counts[status] }}</div>
+        <small class="text-muted" style="font-size:.7rem">{{ label }}</small>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Barra de busca e filtros -->
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col">
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" class="form-control" placeholder="Buscar por nome, CPF, telefone ou OS…"
+                 value="{{ search }}">
+        </div>
+      </div>
+      <div class="col-auto">
+        <select name="status" class="form-select">
+          <option value="">Todos os status</option>
+          {% for s, (l, _) in STATUS_LABELS.items() %}
+            <option value="{{ s }}" {{ 'selected' if status_filter == s }}>{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-outline-primary" type="submit">Filtrar</button>
+        {% if search or status_filter %}
+          <a href="{{ url_for('tech.dashboard') }}" class="btn btn-outline-secondary ms-1">Limpar</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Tabela de OS -->
+<div class="card">
+  <div class="card-body p-0">
+    {% if orders.items %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>OS</th>
+            <th>Cliente</th>
+            <th>Aparelho</th>
+            <th>Entrada</th>
+            <th>Status</th>
+            <th class="text-end">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for os in orders.items %}
+          <tr>
+            <td><a href="{{ url_for('tech.os_detail', os_number=os.os_number) }}"
+                   class="os-number text-decoration-none">{{ os.os_number }}</a></td>
+            <td>
+              <div class="fw-semibold">{{ os.client_name }}</div>
+              <small class="text-muted">{{ os.client_phone }}</small>
+            </td>
+            <td>
+              <div>{{ os.device_brand or '' }} {{ os.device_model }}</div>
+              <small class="text-muted">{{ os.device_color or '' }}</small>
+            </td>
+            <td>
+              <div>{{ os.created_at.strftime('%d/%m/%Y') }}</div>
+              <small class="text-muted">{{ os.created_at.strftime('%H:%M') }}</small>
+            </td>
+            <td>
+              <span class="badge bg-{{ os.status_badge }}">{{ os.status_label }}</span>
+            </td>
+            <td class="text-end">
+              <a href="{{ url_for('tech.os_detail', os_number=os.os_number) }}"
+                 class="btn btn-sm btn-outline-secondary me-1" title="Ver">
+                <i class="bi bi-eye"></i>
+              </a>
+              <a href="{{ url_for('tech.edit_os', os_number=os.os_number) }}"
+                 class="btn btn-sm btn-outline-primary" title="Editar">
+                <i class="bi bi-pencil"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginação -->
+    {% if orders.pages > 1 %}
+    <div class="d-flex justify-content-between align-items-center p-3">
+      <small class="text-muted">
+        Mostrando {{ orders.items|length }} de {{ orders.total }} ordens
+      </small>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% for p in orders.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+              <li class="page-item {{ 'active' if p == orders.page }}">
+                <a class="page-link" href="?page={{ p }}&q={{ search }}&status={{ status_filter }}">{{ p }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-inbox fs-1"></i>
+      <p class="mt-2">Nenhuma ordem de serviço encontrada.</p>
+      {% if search or status_filter %}
+        <a href="{{ url_for('tech.dashboard') }}" class="btn btn-outline-secondary btn-sm">Limpar filtros</a>
+      {% else %}
+        <a href="{{ url_for('tech.create_os') }}" class="btn btn-primary btn-sm">
+          <i class="bi bi-plus me-1"></i>Criar primeira OS
+        </a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

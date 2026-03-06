@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Acompanhar Reparo{% endblock %}
+
+{% block content %}
+
+<!-- Hero de busca -->
+<div class="row justify-content-center mt-3">
+  <div class="col-12 col-md-7 col-lg-6 text-center">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" style="height:80px; width:auto;">
+    <h4 class="fw-bold">Acompanhe seu reparo</h4>
+    <p class="text-muted">Digite seu nome, CPF, telefone ou número da OS</p>
+
+    <div class="card p-4 shadow-sm">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="input-group input-group-lg mb-3">
+          {{ form.query(class="form-control" + (" is-invalid" if form.query.errors else ""),
+                        placeholder="Ex: João Silva ou OS-2024-0012",
+                        autofocus=true) }}
+          <button class="btn btn-primary" type="submit">
+            <i class="bi bi-search me-1"></i>Buscar
+          </button>
+        </div>
+        {% for e in form.query.errors %}
+          <div class="text-danger small">{{ e }}</div>
+        {% endfor %}
+      </form>
+      <small class="text-muted">
+        <i class="bi bi-shield-lock-fill text-success me-1"></i>
+        Seus dados são usados apenas para localizar sua OS.
+      </small>
+    </div>
+  </div>
+</div>
+
+<!-- Resultados -->
+{% if results is not none %}
+<div class="row justify-content-center mt-4">
+  <div class="col-12 col-md-9 col-lg-8">
+
+    {% if results %}
+      <h6 class="text-muted mb-3">{{ results|length }} resultado(s) encontrado(s)</h6>
+      {% for os in results %}
+      <a href="{{ url_for('client.os_detail', os_number=os.os_number) }}"
+         class="text-decoration-none">
+        <div class="card mb-3 {{ 'border-start border-4 border-' ~ os.status_badge }}">
+          <div class="card-body">
+            <div class="row align-items-center">
+              <div class="col">
+                <div class="os-number fs-6">{{ os.os_number }}</div>
+                <div class="fw-semibold">{{ os.device_brand or '' }} {{ os.device_model }}</div>
+                <small class="text-muted">{{ os.created_at.strftime('%d/%m/%Y') }}</small>
+              </div>
+              <div class="col-auto text-end">
+                <span class="badge bg-{{ os.status_badge }} mb-1 d-block">{{ os.status_label }}</span>
+                <small class="text-muted"><i class="bi bi-chevron-right"></i></small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Dica: link direto -->
+<div class="row justify-content-center mt-2">
+  <div class="col-12 col-md-6 text-center">
+    <small class="text-muted">
+      <i class="bi bi-info-circle me-1"></i>
+      Também é possível acessar diretamente pelo link que a loja enviou pelo WhatsApp.
+    </small>
+  </div>
+</div>
+
+{% endblock %}

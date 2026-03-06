@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}OS {{ os.os_number }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-9">
+
+    <!-- Cabeçalho -->
+    <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('tech.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+          <h5 class="fw-bold mb-0 os-number">{{ os.os_number }}</h5>
+          <small class="text-muted">Criado em {{ os.created_at.strftime('%d/%m/%Y às %H:%M') }}</small>
+        </div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('tech.edit_os', os_number=os.os_number) }}" class="btn btn-primary btn-sm">
+          <i class="bi bi-pencil me-1"></i>Editar OS
+        </a>
+        <a href="{{ url_for('tech.print_receipt', os_number=os.os_number) }}"
+           target="_blank" class="btn btn-outline-dark btn-sm">
+          <i class="bi bi-printer me-1"></i>Canhoto
+        </a>
+        {% if os.status in ('ready', 'delivered') %}
+        <a href="{{ url_for('tech.print_warranty', os_number=os.os_number) }}"
+           target="_blank" class="btn btn-outline-success btn-sm">
+          <i class="bi bi-shield-check me-1"></i>Garantia
+        </a>
+        {% endif %}
+        <button onclick="copyLink()" class="btn btn-outline-secondary btn-sm" title="Copiar link para cliente">
+          <i class="bi bi-link-45deg me-1"></i>Link cliente
+        </button>
+      </div>
+    </div>
+
+    <!-- Status badge -->
+    <div class="mb-3">
+      <span class="badge bg-{{ os.status_badge }} fs-6 px-3 py-2">
+        <i class="bi bi-circle-fill me-1" style="font-size:.5rem;vertical-align:middle"></i>
+        {{ os.status_label }}
+      </span>
+      {% if os.budget %}
+        <span class="badge bg-light text-dark border ms-2 fs-6 py-2 px-3">
+          Orçamento: R$ {{ "%.2f"|format(os.budget) }}
+        </span>
+      {% endif %}
+      {% if os.final_price %}
+        <span class="badge bg-success fs-6 py-2 px-3 ms-2">
+          Valor final: R$ {{ "%.2f"|format(os.final_price) }}
+        </span>
+      {% endif %}
+    </div>
+
+    <div class="row g-3">
+
+      <!-- Dados do cliente -->
+      <div class="col-12 col-md-6">
+        <div class="card h-100">
+          <div class="card-header fw-semibold py-2 bg-primary text-white">
+            <i class="bi bi-person me-1"></i>Cliente
+          </div>
+          <div class="card-body">
+            {{ _info_row('Nome', os.client_name) }}
+            {{ _info_row('Telefone', os.client_phone) }}
+            {{ _info_row('CPF', os.client_cpf) }}
+            {{ _info_row('E-mail', os.client_email) }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Dados do aparelho -->
+      <div class="col-12 col-md-6">
+        <div class="card h-100">
+          <div class="card-header fw-semibold py-2 bg-dark text-white">
+            <i class="bi bi-phone me-1"></i>Aparelho
+          </div>
+          <div class="card-body">
+            {{ _info_row('Marca/Modelo', (os.device_brand or '') ~ ' ' ~ os.device_model) }}
+            {{ _info_row('Cor', os.device_color) }}
+            {{ _info_row('IMEI', os.device_imei) }}
+            <div class="mb-2">
+              <div class="field-label">Senha do aparelho</div>
+              <div class="field-value d-flex align-items-center gap-2">
+                <span id="pwdDisplay" class="font-monospace">••••••</span>
+                <button class="btn btn-sm btn-outline-secondary py-0" onclick="toggleDevicePwd()">
+                  <i class="bi bi-eye" id="pwdEye"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Descrição do problema -->
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header fw-semibold py-2">
+            <i class="bi bi-exclamation-circle me-1"></i>Problema relatado
+          </div>
+          <div class="card-body">
+            <p class="mb-0">{{ os.issue_description }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Observações ao cliente -->
+      {% if os.technician_notes %}
+      <div class="col-12">
+        <div class="card border-info">
+          <div class="card-header fw-semibold py-2 bg-info text-dark">
+            <i class="bi bi-chat-left-text me-1"></i>Observações ao cliente
+          </div>
+          <div class="card-body">
+            <p class="mb-0">{{ os.technician_notes }}</p>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Notas internas -->
+      {% if os.internal_notes %}
+      <div class="col-12">
+        <div class="card border-warning">
+          <div class="card-header fw-semibold py-2 bg-warning text-dark">
+            <i class="bi bi-lock me-1"></i>Notas internas (só técnico vê)
+          </div>
+          <div class="card-body">
+            <p class="mb-0">{{ os.internal_notes }}</p>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Info adicional -->
+      <div class="col-12">
+        <div class="card">
+          <div class="card-body py-2">
+            <div class="row text-center g-2">
+              <div class="col">
+                <div class="field-label">Criado por</div>
+                <div class="field-value small">{{ os.technician.full_name }}</div>
+              </div>
+              <div class="col">
+                <div class="field-label">Última atualização</div>
+                <div class="field-value small">{{ os.updated_at.strftime('%d/%m/%Y %H:%M') if os.updated_at else '—' }}</div>
+              </div>
+              <div class="col">
+                <div class="field-label">Garantia</div>
+                <div class="field-value small">{{ os.warranty_days }} dias</div>
+              </div>
+              {% if os.delivered_at %}
+              <div class="col">
+                <div class="field-label">Entregue em</div>
+                <div class="field-value small">{{ os.delivered_at.strftime('%d/%m/%Y') }}</div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /row -->
+  </div>
+</div>
+{% endblock %}
+
+{% macro _info_row(label, value) %}
+<div class="mb-2">
+  <div class="field-label">{{ label }}</div>
+  <div class="field-value">{{ value or '—' }}</div>
+</div>
+{% endmacro %}
+
+{% block extra_scripts %}
+<script>
+const pwd = {{ (os.device_password or '')|tojson }};
+let shown = false;
+
+function toggleDevicePwd() {
+  shown = !shown;
+  document.getElementById('pwdDisplay').textContent = shown ? (pwd || '(não informada)') : '••••••';
+  document.getElementById('pwdEye').className = shown ? 'bi bi-eye-slash' : 'bi bi-eye';
+}
+
+function copyLink() {
+  const link = window.location.origin + '/={{ os.os_number }}';
+  navigator.clipboard.writeText(link).then(() => {
+    alert('Link copiado: ' + link + '\n\nEnvie para o cliente via WhatsApp!');
+  });
+}
+</script>
+{% endblock %}

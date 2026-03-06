@@ -1,0 +1,29 @@
+# Segurança — NUNCA commite estes arquivos
+.env
+*.db
+*.sqlite
+instance/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
